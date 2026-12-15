@@ -22,7 +22,12 @@ _start:
  mov x16,#4
  svc #0x80
 idle:
- mov x16,#29
+ mov x0,#0
+ mov x1,#0
+ mov x2,#0
+ mov x3,#0
+ mov x4,#0
+ mov x16,#93
  svc #0x80
  b idle
 .section __TEXT,__cstring,cstring_literals
