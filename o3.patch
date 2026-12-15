@@ -1,0 +1,75 @@
+--- a/pexpert/arm/pe_serial.c
++++ b/pexpert/arm/pe_serial.c
+@@ -788,6 +788,50 @@
+ }
+ #endif /* HIBERNATION */
+ 
++#ifdef O3_AVF_UART
++/* O3 AVF: byte-spaced 16550, following Droid-VM/UniXNU-droidvm
++ * droidvm-serial-uarts.patch (283f251), ported to XNU 10063.
++ * Separate node: a VMAPPLE PL011 must never be mapped over this COM port. */
++static volatile uint8_t *o3_uart;
++static void o3_init(void)
++{
++    o3_uart[3] = 3;
++    o3_uart[1] = 0;
++    o3_uart[3] = 0x80;
++    o3_uart[0] = 1;
++    o3_uart[1] = 0;
++    o3_uart[3] = 3;
++    o3_uart[2] = 7;
++    o3_uart[4] = 3;
++}
++static unsigned int o3_tx_ready(void) { return !!(o3_uart[5] & 0x20); }
++static unsigned int o3_rx_ready(void) { return !!(o3_uart[5] & 1); }
++static void o3_put(uint8_t c) { o3_uart[0] = c; }
++static uint8_t o3_get(void) { return o3_uart[0]; }
++static struct pe_serial_functions o3_fns = {
++    .init = o3_init, .transmit_ready = o3_tx_ready, .transmit_data = o3_put,
++    .receive_ready = o3_rx_ready, .receive_data = o3_get, .device = SERIAL_O3_UART
++};
++static void o3_setup(vm_offset_t soc)
++{
++    DTEntry node = NULL;
++    const void *data = NULL;
++    uint32_t len = 0;
++    uintptr_t reg[2];
++    if (SecureDTFindEntry("name", "avf-com1", &node) != kSuccess ||
++        SecureDTGetProperty(node, "compatible", &data, &len) != kSuccess ||
++        len != sizeof("ns16550a") || memcmp(data, "ns16550a", len) ||
++        SecureDTGetProperty(node, "reg", &data, &len) != kSuccess ||
++        len != sizeof(reg)) return;
++    memcpy(reg, data, sizeof(reg));
++    /* COM1 lies below arm-io. Compare its encoded relative address before mapping. */
++    if (soc != 0x1000 || reg[0] != (uintptr_t)0x3f8 - soc || reg[1] != 8) return;
++    o3_uart = (volatile uint8_t *)ml_io_map(0x3f8, 8);
++    if (o3_uart) register_serial_functions(&o3_fns);
++}
++
++#endif
++
+ int
+ serial_init(void)
+ {
+@@ -842,6 +886,9 @@
+ 	}
+ #endif /* PI3_UART */
+ 
++#ifdef O3_AVF_UART
++	o3_setup(soc_base);
++#endif
+ #ifdef VMAPPLE_UART
+ 	if (SecureDTFindEntry("name", "uart0", &entryP) == kSuccess) {
+ 		SecureDTGetProperty(entryP, "reg", (void const **)&reg_prop, &prop_size);
+--- a/pexpert/pexpert/arm/protos.h
++++ b/pexpert/pexpert/arm/protos.h
+@@ -47,7 +47,8 @@
+ 	SERIAL_DOCKCHANNEL=0x2,
+ 	SERIAL_PI3_UART=0x4,
+ 	SERIAL_VMAPPLE_UART=0x8,
+-	SERIAL_DCC_UART=0x10
++	SERIAL_DCC_UART=0x10,
++	SERIAL_O3_UART=0x20
+ } serial_device_t;
+ 
+ kern_return_t serial_irq_enable(serial_device_t device);
