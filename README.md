@@ -1,7 +1,7 @@
 # O3 XNU source build
 
 Experimental ARM64 source-link checks for the XRing O3 AVF 16550 console.
-Run the manual workflow on macOS 26. The job checks symbols in an unstripped
+Run the manual workflow on macOS 15 or 26. The job checks symbols in an unstripped
 kernel. It publishes no binaries and does not assemble a bootable system.
 
 The UART port follows the polled interface in
