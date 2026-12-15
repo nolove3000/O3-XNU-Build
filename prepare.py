@@ -18,14 +18,16 @@ s=s[:a]+'''archives = [
   "build-arm-driver.py ArmDTPlatform",
   "build-arm-driver.py ArmCpu",
   "build-libpthread-kernel.py",
+  "build-mockfs-fixture.py",
 '''+s[b:]
-assert len(tomllib.loads(s)['kernel']['archives'])==5
+assert len(tomllib.loads(s)['kernel']['archives'])==6
 board.write_text(s)
 cfg=Path('device/configs/droidvm_defconfig')
 keep='SOURCE_CORECRYPTO14 SOURCE_PTHREAD ARM_DT_PLATFORM ARMCPU DT_PANIC_REGION NATIVE_ARCH_TIMER NATIVE_PAN CRYPTO_BOOTSTRAP'.split()
 lines=[l for l in cfg.read_text().splitlines() if l.split('=')[0] in {'CONFIG_XNU_'+key for key in keep}]
 assert len(lines)==len(keep)
 lines = ['CONFIG_XNU_CRYPTO_BOOTSTRAP="source"' if x.startswith('CONFIG_XNU_CRYPTO_BOOTSTRAP=') else x for x in lines]
+lines.append('CONFIG_XNU_SOURCE_MOCKFS=y')
 cfg.write_text('\n'.join(lines)+'\n')
 replace('UniXNU/scripts/unixnu/cli.py','        kernel.build(ctx, modules)\n        kernel.prelink(ctx)','        kernel.build(ctx, modules)')
 replace('UniXNU/scripts/build-xnu-4k-baseline.sh','-DXNU_NATIVE_PAN=$NATIVE_PAN','-DXNU_NATIVE_PAN=$NATIVE_PAN -DO3_AVF_UART=1')
