@@ -25,6 +25,16 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           HOMEBREW_NO_AUTO_UPDATE=1 brew install llvm lld cmake ninja unifdef
+      - name: Cache Apple public header listings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/headers"
+          cd "$RUNNER_TEMP/headers"
+          api=repos/apple-oss-distributions/xnu/contents
+          gh api "$api/iokit/DriverKit?ref=xnu-10063.121.3" > xnu-driverkit-10063.121.3.json
+          gh api "$api/iokit/DriverKit/crypto?ref=xnu-10063.121.3" > xnu-driverkit-crypto-10063.121.3.json
+          gh api "$api/EXTERNAL_HEADERS/TrustCache?ref=xnu-8796.101.5" > xnu-trustcache-8796.101.5.json
       - run: bash build.sh
       - uses: actions/upload-artifact@v4
         with:

@@ -11,6 +11,8 @@ cp "$root/entry.patch" UniXNU/patches/xnu/o3-entry.patch
 python3 "$root/prepare.py"
 cd UniXNU
 ./unixnu defconfig droidvm_defconfig -D ../device
+mkdir -p out/droidvm/tree/.cache/sources
+cp "$RUNNER_TEMP"/headers/*.json out/droidvm/tree/.cache/sources/
 ./unixnu build kernel
 kernel=out/droidvm/tree/build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf
 test -s "$kernel"
@@ -20,5 +22,5 @@ grep -E '_o3_(init|put|tx_ready|fns)$' "$RUNNER_TEMP/symbols"
 shasum -a 256 "$kernel"
 
 # Encrypt only this source-linked kernel. Never upload the SDK, inputs or disk images.
-openssl cms -encrypt -binary -aes-256-cbc -in "$kernel" -outform DER -out "$RUNNER_TEMP/kernel.cms" "$root/recipient.pem"
+"$(brew --prefix openssl@3)/bin/openssl" cms -encrypt -binary -aes-256-cbc -in "$kernel" -outform DER -out "$RUNNER_TEMP/kernel.cms" "$root/recipient.pem"
 shasum -a 256 "$RUNNER_TEMP/kernel.cms"
