@@ -1,0 +1,28 @@
+name: Signed Darwin console test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and validate standalone test
+        run: |
+          xcrun clang -target arm64-apple-ios17.0 -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" -c init.S -o init.o
+          xcrun ld -arch arm64 -static -e _start -platform_version ios 17.0 17.0 init.o -o raw
+          xcrun vtool -set-build-version ios 17.0 17.0 -replace -output init.macho raw
+          codesign --force --sign - --pagesize 4096 --identifier org.o3.console-test init.macho
+          codesign --verify --strict init.macho
+          shasum -a 256 init.macho
+          "$(brew --prefix openssl@3)/bin/openssl" cms -encrypt -binary -aes-256-cbc -in init.macho -outform DER -out init.cms recipient.pem
+          shasum -a 256 init.cms
+      - uses: actions/upload-artifact@v4
+        with:
+          name: o3-encrypted
+          path: init.cms
+          retention-days: 1
+          if-no-files-found: error
