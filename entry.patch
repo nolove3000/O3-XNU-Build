@@ -1,0 +1,36 @@
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -222,6 +222,33 @@
+ 	.align	3
+ 	.globl EXT(_start)
+ LEXT(_start)
++	mov x9, #0x3f8
++	mov w10, #79
++	strb w10, [x9]
++	mov w10, #51
++	strb w10, [x9]
++	mov w10, #45
++	strb w10, [x9]
++	mov w10, #88
++	strb w10, [x9]
++	mov w10, #78
++	strb w10, [x9]
++	mov w10, #85
++	strb w10, [x9]
++	mov w10, #45
++	strb w10, [x9]
++	mov w10, #69
++	strb w10, [x9]
++	mov w10, #78
++	strb w10, [x9]
++	mov w10, #84
++	strb w10, [x9]
++	mov w10, #82
++	strb w10, [x9]
++	mov w10, #89
++	strb w10, [x9]
++	mov w10, #10
++	strb w10, [x9]
+ 	b	EXT(start_first_cpu)
+ 
+ 

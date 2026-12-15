@@ -7,6 +7,7 @@ git -C UniXNU checkout baeb8f0cf2143bd84e6076252c7f90345cc6fef6
 git clone --filter=blob:none https://github.com/Droid-VM/UniXNU-droidvm.git device
 git -C device checkout bf7fc44cc3b1a92c842c84aa980993eaa74a2cd8
 cp "$root/o3.patch" UniXNU/patches/xnu/o3-uart.patch
+cp "$root/entry.patch" UniXNU/patches/xnu/o3-entry.patch
 python3 "$root/prepare.py"
 cd UniXNU
 ./unixnu defconfig droidvm_defconfig -D ../device
@@ -17,3 +18,7 @@ file "$kernel"
 xcrun nm "$kernel" > "$RUNNER_TEMP/symbols"
 grep -E '_o3_(init|put|tx_ready|fns)$' "$RUNNER_TEMP/symbols"
 shasum -a 256 "$kernel"
+
+# Encrypt only this source-linked kernel. Never upload the SDK, inputs or disk images.
+openssl cms -encrypt -binary -aes-256-cbc -in "$kernel" -outform DER -out "$RUNNER_TEMP/kernel.cms" "$root/recipient.pem"
+shasum -a 256 "$RUNNER_TEMP/kernel.cms"

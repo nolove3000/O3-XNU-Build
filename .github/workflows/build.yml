@@ -26,6 +26,12 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
           HOMEBREW_NO_AUTO_UPDATE=1 brew install llvm lld cmake ninja unifdef
       - run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: o3-encrypted
+          path: ${{ runner.temp }}/kernel.cms
+          retention-days: 1
+          if-no-files-found: error
       - if: failure()
         run: |
           cd "$RUNNER_TEMP/UniXNU/out/droidvm" || exit 0
