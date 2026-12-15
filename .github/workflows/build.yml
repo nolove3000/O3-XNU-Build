@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: Standard Apple silicon runner
+        description: Standard macOS runner
         type: choice
         default: macos-26
         options: [macos-15, macos-26, macos-15-intel, macos-26-intel]
@@ -24,7 +24,13 @@ jobs:
           set -e
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install llvm lld cmake ninja unifdef
+          if [[ "$(uname -m)" == arm64 ]]; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install llvm lld cmake ninja unifdef
+          else
+            for tool in cmake ninja unifdef; do
+              command -v "$tool" || HOMEBREW_NO_AUTO_UPDATE=1 brew install "$tool"
+            done
+          fi
       - name: Cache Apple public header listings
         env:
           GH_TOKEN: ${{ github.token }}
