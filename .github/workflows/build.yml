@@ -47,6 +47,6 @@ jobs:
           cd "$RUNNER_TEMP/UniXNU/out/droidvm" || exit 0
           for log in logs/*.log; do
             echo "$log"
-            grep -E 'error:|Error |fatal:|not found|failed|undefined symbol' "$log" | head -15 | cut -c1-250 || true
+            grep -E 'error:|^ld: |^fatal:|^Undefined symbols' "$log" | head -15 | cut -c1-250 || true
             tail -6 "$log" | cut -c1-250
           done

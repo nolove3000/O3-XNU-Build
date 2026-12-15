@@ -33,3 +33,13 @@ replace('UniXNU/scripts/build-xnu-4k-baseline.sh','-DXNU_NATIVE_PAN=$NATIVE_PAN'
 replace('UniXNU/scripts/unixnu/feeds.py',
         "git(base, 'submodule', 'update', '--init', '--recursive')",
         "git(base, 'submodule', 'update', '--init', '--recursive', '--', 'drivers/ArmCpu', 'drivers/ArmDTPlatform', 'kits/NativePrelink') if base == ctx.root else git(base, 'submodule', 'update', '--init', '--recursive')")
+
+# Xcode 16.4 on macOS 15 does not understand this Clang 17+ diagnostic.
+import subprocess
+probe = subprocess.run(['xcrun','--sdk','iphoneos','clang++','-x','c++','-fsyntax-only',
+                        '-Werror=unknown-warning-option','-Wno-unnecessary-virtual-specifier','-'],
+                       input=b'', capture_output=True)
+if probe.returncode:
+    if b'unknown warning option' not in probe.stderr:
+        raise RuntimeError(probe.stderr.decode())
+    replace('device/scripts/build-arm-driver.py', "'-Wno-unnecessary-virtual-specifier', ", "")
