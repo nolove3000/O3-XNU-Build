@@ -1,6 +1,7 @@
 """Build the source kernel only. No firmware acquisition or original kext prelink."""
 from pathlib import Path
 import tomllib
+import os
 
 def replace(path,old,new):
     p=Path(path)
@@ -26,7 +27,10 @@ cfg=Path('device/configs/droidvm_defconfig')
 keep='SOURCE_CORECRYPTO14 SOURCE_PTHREAD ARM_DT_PLATFORM ARMCPU DT_PANIC_REGION NATIVE_ARCH_TIMER NATIVE_PAN CRYPTO_BOOTSTRAP'.split()
 lines=[l for l in cfg.read_text().splitlines() if l.split('=')[0] in {'CONFIG_XNU_'+key for key in keep}]
 assert len(lines)==len(keep)
-lines = ['CONFIG_XNU_CRYPTO_BOOTSTRAP="source"' if x.startswith('CONFIG_XNU_CRYPTO_BOOTSTRAP=') else x for x in lines]
+if os.environ.get("O3_PRELINK") == "true":
+    lines.append("CONFIG_XNU_TRUST_CACHE_RUNTIME=y")
+else:
+    lines = ['CONFIG_XNU_CRYPTO_BOOTSTRAP="source"' if x.startswith('CONFIG_XNU_CRYPTO_BOOTSTRAP=') else x for x in lines]
 lines.append('CONFIG_XNU_SOURCE_MOCKFS=y')
 cfg.write_text('\n'.join(lines)+'\n')
 replace('UniXNU/scripts/unixnu/cli.py','        kernel.build(ctx, modules)\n        kernel.prelink(ctx)','        kernel.build(ctx, modules)')

@@ -2,6 +2,10 @@ name: XNU ARM64 source link
 on:
   workflow_dispatch:
     inputs:
+      prelink:
+        description: Prepare for local prelink with the board's original providers
+        type: boolean
+        default: false
       runner:
         description: Standard macOS runner
         type: choice
@@ -42,6 +46,8 @@ jobs:
           gh api "$api/iokit/DriverKit/crypto?ref=xnu-10063.121.3" > xnu-driverkit-crypto-10063.121.3.json
           gh api "$api/EXTERNAL_HEADERS/TrustCache?ref=xnu-8796.101.5" > xnu-trustcache-8796.101.5.json
       - run: bash build.sh
+        env:
+          O3_PRELINK: ${{ inputs.prelink }}
       - uses: actions/upload-artifact@v4
         with:
           name: o3-encrypted
