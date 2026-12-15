@@ -28,3 +28,8 @@ assert len(lines)==len(keep)
 cfg.write_text('\n'.join(lines)+'\n')
 replace('UniXNU/scripts/unixnu/cli.py','        kernel.build(ctx, modules)\n        kernel.prelink(ctx)','        kernel.build(ctx, modules)')
 replace('UniXNU/scripts/build-xnu-4k-baseline.sh','-DXNU_NATIVE_PAN=$NATIVE_PAN','-DXNU_NATIVE_PAN=$NATIVE_PAN -DO3_AVF_UART=1')
+# Only fetch dependencies of this source-link configuration. The unrelated
+# NativeMetal gitlink is no longer available in its upstream repository.
+replace('UniXNU/scripts/unixnu/feeds.py',
+        "git(base, 'submodule', 'update', '--init', '--recursive')",
+        "git(base, 'submodule', 'update', '--init', '--recursive', '--', 'drivers/ArmCpu', 'drivers/ArmDTPlatform', 'kits/NativePrelink') if base == ctx.root else git(base, 'submodule', 'update', '--init', '--recursive')")
